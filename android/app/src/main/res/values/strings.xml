@@ -4,4 +4,6 @@
     <string name="title_activity_main">Gaspari Gridiron NFL</string>
     <string name="package_name">com.gaspari.gridiron.nfl</string>
     <string name="custom_url_scheme">com.gaspari.gridiron.nfl</string>
+    <string name="widget_name">Gridiron standings</string>
+    <string name="widget_description">Conference standings, or the next playoff matchups.</string>
 </resources>

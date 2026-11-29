@@ -43,7 +43,8 @@ async function flush(){clearTimeout(saveTimer);const U=APP.U;if(!U)return;
   try{U.updated=Date.now();await kvSet('u:'+U.id,U);
     const meta={id:U.id,name:U.name,league:U.setup.leagueName,year:U.season.year,seasons:U.history.length,updated:U.updated,logo:U.setup.leagueLogo};
     const i=APP.index.universes.findIndex(x=>x.id===U.id);if(i<0)APP.index.universes.push(meta);else APP.index.universes[i]=meta;
-    APP.index.current=U.id;await kvSet('index',APP.index);if(APP.saveError){APP.saveError=false;render();}}
+    APP.index.current=U.id;await kvSet('index',APP.index);if(APP.saveError){APP.saveError=false;render();}
+    if(typeof pushWidget==='function')pushWidget();}
   catch(e){if(!APP.saveError){APP.saveError=true;render();}}}
 
 /* ============================== ASSETS (logos shared by every universe and save) ============================== */
