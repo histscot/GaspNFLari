@@ -51,6 +51,16 @@ Turn it into text. In Windows PowerShell:
 Then add it under **Settings → Secrets and variables → Actions → New repository secret**,
 named `ANDROID_KEYSTORE_BASE64`.
 
+## Home-screen widget (Android)
+
+Long-press an empty spot on the home screen, choose **Widgets**, find **Gaspari Gridiron** and drag **Gridiron standings** into place. Open the app once so it can fill the widget.
+
+- **Regular season:** conference standings as of the latest week played, in the same order as the app's Conference view. A green rank means a playoff spot.
+- **Playoffs:** the next matchups. A taller widget shows more of them.
+- **After the title game:** the champion.
+
+Make the widget taller to see more teams (about five rows of home-screen space shows all 16, depending on the phone). If something does not fit, tap the page number at the top right. It follows whichever universe you opened last and updates when the app saves. Tap it to open the app. There is no widget for the iPhone, iPad or Windows web versions.
+
 ## Version number
 
 Shown at the bottom of the **Saves** screen. For each release, raise `APP_VERSION` in `www/js/version.js`.
