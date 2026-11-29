@@ -13,5 +13,6 @@ adb logcat -d | grep -iE "widget|Capacitor/Console|AndroidRuntime" | tail -60 > 
 # 2. every widget state must inflate and draw
 adb shell am instrument -w -e class $P.WidgetRenderTest $P.test/androidx.test.runner.AndroidJUnitRunner | tee shots/instrument.txt
 adb pull /sdcard/Android/data/$P/files shots/render
-adb logcat -d -s WIDGETTEST > shots/sizes.txt
+adb logcat -d -s WIDGETTEST | tee shots/sizes.txt
+adb shell wm density; adb shell wm size
 grep -q "^OK (2 tests)" shots/instrument.txt && grep -q 'name="data"' shots/prefs.xml
