@@ -35,21 +35,26 @@ on one device and **Saves → Import a save file** on the other. Export now and 
 Android only installs an update over an existing app when both are signed with the same key.
 Until you add one, every build is signed differently: **export your universe, uninstall, install the new APK, import.**
 
-To keep one key, create it once on a computer that has Java, keep the file somewhere safe,
-and **never commit it** (this repository is public):
+To keep one key, set it up once on a Windows PC that has Java (for example the Temurin JDK from adoptium.net).
+**Never commit the key or paste it anywhere except the GitHub secret** (this repository is public).
 
-```
-keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-```
+1. Download [`tools/make-signing-key.ps1`](tools/make-signing-key.ps1).
+2. In PowerShell, in the folder you downloaded it to:
 
-Turn it into text. In Windows PowerShell:
+   ```
+   powershell -ExecutionPolicy Bypass -File .\make-signing-key.ps1
+   ```
 
-```
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("debug.keystore")) | Set-Clipboard
-```
+   It creates `debug.keystore` in a `gaspari-key` folder in your user folder, shows its fingerprint and copies the
+   key as text to your clipboard. Running it again reuses the same key.
+3. Add the clipboard text under **Settings → Secrets and variables → Actions → New repository secret**,
+   named `ANDROID_KEYSTORE_BASE64`.
+4. Run **Actions → Build Android APK → Run workflow**. The run summary shows **APK signature**. It must say
+   it is signed with your permanent key, with the same fingerprint the script showed. If the secret is wrong or the
+   APK does not use your key, the build fails and nothing is published.
+5. The first time only: export your universes and saved setups, uninstall the old app, install the new APK and import.
 
-Then add it under **Settings → Secrets and variables → Actions → New repository secret**,
-named `ANDROID_KEYSTORE_BASE64`.
+Back up `debug.keystore` privately. If you lose it, the next key means one more uninstall.
 
 ## Home-screen widget (Android)
 

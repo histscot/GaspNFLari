@@ -1,0 +1,58 @@
+name: Signing test with a throwaway key (temporary)
+on:
+  push:
+    branches: [widget-test]
+jobs:
+  windows-script:
+    runs-on: windows-latest
+    outputs:
+      b64: ${{ steps.run.outputs.b64 }}
+      sha: ${{ steps.run.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: run
+        shell: powershell
+        run: |
+          $folder = Join-Path $env:RUNNER_TEMP 'throwaway key'
+          $first = powershell -NoProfile -ExecutionPolicy Bypass -File tools/make-signing-key.ps1 -Folder $folder *>&1 | Out-String
+          if ($LASTEXITCODE -ne 0) { Write-Host $first; throw 'first run failed' }
+          $clip1 = Get-Clipboard -Raw
+          $hash1 = (Get-FileHash (Join-Path $folder 'debug.keystore')).Hash
+          Set-Clipboard -Value 'x'
+          $second = powershell -NoProfile -ExecutionPolicy Bypass -File tools/make-signing-key.ps1 -Folder $folder | Out-String
+          if ($LASTEXITCODE -ne 0) { Write-Host $second; throw 'second run failed' }
+          Write-Host $first
+          Write-Host $second
+          if ($second -notmatch 'Using the key you already have') { throw 'second run did not reuse the key' }
+          if ((Get-FileHash (Join-Path $folder 'debug.keystore')).Hash -ne $hash1) { throw 'key was replaced' }
+          $clip2 = (Get-Clipboard -Raw).Trim()
+          if ($clip2 -ne $clip1.Trim()) { throw 'clipboard differs' }
+          $sha = [regex]::Match($second, 'Fingerprint \(safe to share\): (\S+)').Groups[1].Value
+          "b64=$clip2" >> $env:GITHUB_OUTPUT
+          "sha=$sha" >> $env:GITHUB_OUTPUT
+          Write-Host 'WINDOWS SCRIPT OK'
+  signed-build:
+    needs: windows-script
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_B64: ${{ needs.windows-script.outputs.b64 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - run: npx cap sync android
+      - run: bash tools/restore-signing-key.sh
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - run: bash tools/check-signature.sh android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Fingerprint matches the one the Windows script showed
+        run: |
+          got=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_FILE" -storepass android | grep -m1 'SHA256:' | sed 's/.*SHA256: *//')
+          echo "script=${{ needs.windows-script.outputs.sha }} build=$got"
+          [ "$got" = "${{ needs.windows-script.outputs.sha }}" ] && echo FINGERPRINTS MATCH
+      - name: A wrong signature must be rejected
+        run: |
+          keytool -genkeypair -keystore /tmp/other -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 100 -dname CN=Other
+          if ANDROID_KEYSTORE_FILE=/tmp/other bash tools/check-signature.sh android/app/build/outputs/apk/debug/app-debug.apk; then exit 1; else echo MISMATCH REJECTED; fi
