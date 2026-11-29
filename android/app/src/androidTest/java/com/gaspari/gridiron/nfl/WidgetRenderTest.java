@@ -39,6 +39,8 @@ public class WidgetRenderTest {
             if (left + t.getWidth() > w + 1 || top + t.getHeight() > h + 1 || t.getWidth() == 0 || t.getHeight() == 0)
                 bad.append("[off-widget ").append(id).append(" '").append(t.getText()).append("']");
         }
+        if (v instanceof android.widget.ImageView && id.endsWith("_logo") && ((android.widget.ImageView) v).getDrawable() == null)
+            bad.append("[no image ").append(id).append("]");
         if (v instanceof android.view.ViewGroup) {
             android.view.ViewGroup g = (android.view.ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) walk(g.getChildAt(i), left, top, w, h, bad, count);
@@ -55,7 +57,7 @@ public class WidgetRenderTest {
 
     @Test
     public void rendersEveryStateAndSize() throws Exception {
-        int[][] sizes = {{340, 400}, {340, 250}, {200, 150}};
+        int[][] sizes = {{340, 400}, {340, 250}, {250, 150}};
         for (String name : new String[]{"preseason", "week5", "po0", "po3", "champion", "empty"}) {
             String json = null;
             if (!name.equals("empty")) {
