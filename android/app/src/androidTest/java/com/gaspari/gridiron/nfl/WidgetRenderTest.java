@@ -22,6 +22,29 @@ import static org.junit.Assert.*;
 public class WidgetRenderTest {
     private final Context app = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
+    private void walk(View v, int x, int y, int w, int h, StringBuilder bad, int[] count) {
+        if (v.getVisibility() != View.VISIBLE) return;
+        int left = x + v.getLeft(), top = y + v.getTop();
+        String id = v.getId() > 0 ? app.getResources().getResourceEntryName(v.getId()) : "";
+        if (id.equals("widget_rank")) count[1]++;
+        if (id.equals("widget_round")) count[2]++;
+        if (v instanceof TextView && ((TextView) v).getText().length() > 0) {
+            TextView t = (TextView) v;
+            count[0]++;
+            android.text.Layout l = t.getLayout();
+            boolean cut = false;
+            if (l != null) for (int i = 0; i < l.getLineCount(); i++) cut |= l.getEllipsisCount(i) > 0;
+            if (cut) bad.append("[shortened ").append(id).append(" '").append(t.getText()).append("']");
+            if (l != null && l.getHeight() > t.getHeight() + 1) bad.append("[squashed ").append(id).append(" ").append(l.getHeight()).append(">").append(t.getHeight()).append("]");
+            if (left + t.getWidth() > w + 1 || top + t.getHeight() > h + 1 || t.getWidth() == 0 || t.getHeight() == 0)
+                bad.append("[off-widget ").append(id).append(" '").append(t.getText()).append("']");
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) walk(g.getChildAt(i), left, top, w, h, bad, count);
+        }
+    }
+
     @Test
     public void providerIsRegistered() {
         boolean found = false;
@@ -58,6 +81,11 @@ public class WidgetRenderTest {
                     view.layout(0, 0, w, h);
                     TextView title = view.findViewById(R.id.widget_title);
                     assertNotNull(title);
+                    StringBuilder bad = new StringBuilder();
+                    int[] count = new int[3];
+                    walk(view, 0, 0, w, h, bad, count);
+                    Log.i("WIDGETTEST", "LAYOUT " + file + " texts=" + count[0] + " rows=" + count[1] + " cards=" + count[2]
+                            + " problems=" + (bad.length() == 0 ? "none" : bad.toString()));
                     Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
                     view.draw(new Canvas(bmp));
                     try (FileOutputStream out = new FileOutputStream(new File(app.getExternalFilesDir(null), file))) {
