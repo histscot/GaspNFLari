@@ -1,5 +1,11 @@
 apply plugin: 'com.android.application'
 
+// the version shown in the app (www/js/version.js) is also the Android version name
+def versionMatch = rootProject.file('../www/js/version.js').text =~ /APP_VERSION\s*=\s*'([^']+)'/
+if (!versionMatch.find()) throw new GradleException('APP_VERSION not found in www/js/version.js')
+def appVersionName = versionMatch.group(1)
+println "Android versionName: ${appVersionName}"
+
 android {
     namespace "com.gaspari.gridiron.nfl"
     compileSdk rootProject.ext.compileSdkVersion
@@ -8,7 +14,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode((project.findProperty("appVersionCode") ?: "1") as Integer)
-        versionName "1.0." + (project.findProperty("appVersionCode") ?: "1")
+        versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

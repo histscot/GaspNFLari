@@ -51,6 +51,11 @@ Turn it into text. In Windows PowerShell:
 Then add it under **Settings → Secrets and variables → Actions → New repository secret**,
 named `ANDROID_KEYSTORE_BASE64`.
 
+## Version number
+
+Shown at the bottom of the **Saves** screen. For each release, raise `APP_VERSION` in `www/js/version.js`.
+The Android build uses the same number as its version name.
+
 ## Editing
 
 | Folder | What's in it |
