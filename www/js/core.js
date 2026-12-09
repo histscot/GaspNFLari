@@ -36,7 +36,7 @@ async function kvGet(k){if(memOnly)return MEM.get(k);try{return await idb('reado
 async function kvSet(k,v){MEM.set(k,v);if(memOnly)return;await idb('readwrite',s=>s.put(v,k));}
 async function kvDel(k){MEM.delete(k);if(!memOnly)await idb('readwrite',s=>s.delete(k));}
 
-const APP={U:null,index:{current:null,universes:[],setups:[]},assets:{},view:'home',sv:'div',week:null,teamId:null,histYear:null,histTab:'champion',histView:'seasons',openGame:null,editGame:null,shot:false,busy:false,anim:true,saveError:false,uploadKey:null,statsCache:null,pendingSched:null};
+const APP={U:null,index:{current:null,universes:[],setups:[]},assets:{},view:'home',sv:'div',week:null,teamId:null,histYear:null,histTab:'bracket',histView:'seasons',openGame:null,editGame:null,shot:false,busy:false,anim:true,saveError:false,uploadKey:null,statsCache:null,pendingSched:null};
 let saveTimer=null;
 function save(){APP.statsCache=null;clearTimeout(saveTimer);saveTimer=setTimeout(flush,300);}
 async function flush(){clearTimeout(saveTimer);const U=APP.U;if(!U)return;
@@ -120,6 +120,7 @@ function rollLog(v,g){
   if(!d)return ['Score entered by hand.'];
   L.push('Base — '+H.name+' (home): '+d.hb+(d.neutral?' (neutral site, no HFA)':'')+'. '+A.name+': '+d.ab+'.');
   [[H,d.hb,d.hr],[A,d.ab,d.ar]].forEach(([t,b,r])=>L.push(t.name+' rolls '+r+' → '+sg(MAIN_CHART[r])+' → '+clampScore(b+MAIN_CHART[r])));
+  if(d.two)[[H,d.two[0]],[A,d.two[1]]].forEach(([t,r])=>{if(r!=null)L.push('A 2 is re-rolled: '+t.name+(r===2?' stays at 2.':' goes to '+r+'.'));});
   d.otr.forEach(([x,y],i)=>L.push('OT '+(i+1)+': '+H.abbr+' rolls '+x+' → '+OT_CHART[x]+' pts, '+A.abbr+' rolls '+y+' → '+OT_CHART[y]+' pts'));
   if(d.pre[0]!==g.hs||d.pre[1]!==g.as)L.push('4 and 5 are not valid finals: '+d.pre[0]+'-'+d.pre[1]+' adjusted to '+g.hs+'-'+g.as+'.');
   return L;

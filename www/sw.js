@@ -1,5 +1,5 @@
 /* Offline support. Online: always fetch the newest files. Offline: use the last copy. */
-const CACHE = 'gridiron-nfl-v3';
+const CACHE = 'gridiron-nfl-v4';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/fonts.css', 'css/style.css',
   'js/version.js', 'js/widget.js', 'js/engine.js', 'js/core.js', 'js/views.js', 'js/platform.js', 'js/actions.js', 'lib/xlsx.full.min.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png',

@@ -225,7 +225,7 @@ async function onClick(e){
     case 'theme':{const t=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=t;try{localStorage.setItem('gg-theme',t);}catch(_){}render();break;}
     case 'anim':APP.anim=!APP.anim;try{localStorage.setItem('gg-anim',APP.anim?'1':'0');}catch(_){}render();break;
     case 'team':APP.view='teams';APP.teamId=id||null;APP.histYear=null;APP.shot=APP.shot&&!!id;render();window.scrollTo(0,0);break;
-    case 'histyear':APP.view='history';APP.histYear=+v;APP.histTab='champion';APP.week=null;render();window.scrollTo(0,0);break;
+    case 'histyear':APP.view='history';APP.histYear=+v;APP.histTab='bracket';APP.week=null;render();window.scrollTo(0,0);break;
     case 'histback':APP.histYear=null;APP.week=null;render();break;
     case 'histtab':APP.histTab=v;APP.week=1;render();break;
     case 'histview':APP.histView=v;render();break;

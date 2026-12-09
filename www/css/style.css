@@ -149,3 +149,8 @@ body.shot .pill{visibility:hidden}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button{touch-action:manipulation}
 @media (pointer:coarse){input,select,textarea,.in{font-size:16px!important}#shotexit{opacity:.55}}
+
+.hrow{cursor:pointer}.hrow:hover td{background:color-mix(in srgb,var(--accent) 9%,transparent)}table.hist td{padding:9px 10px}
+.recap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:12px 16px;margin:0 0 12px;border:1px solid var(--line);border-left:5px solid var(--tc);border-radius:12px;background:var(--panel);font-size:17px}
+@media(max-width:640px){table.hist th:nth-child(2),table.hist td:nth-child(2){display:none}table.hist td,table.hist th{white-space:normal;padding:8px 5px}table.hist td.tm{padding-left:9px}table.hist .tmn{gap:6px;line-height:1.15;font-size:15px}table.hist img{width:22px;height:22px}table.hist td:nth-child(4){white-space:nowrap}}
+@media(max-width:400px){table.hist td,table.hist th{padding:7px 3px;font-size:14px}table.hist th{font-size:12px;letter-spacing:.04em}table.hist .tmn{gap:4px;font-size:14px}table.hist img{width:20px;height:20px}table.hist td.tm{padding-left:7px}}

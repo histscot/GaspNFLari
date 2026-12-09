@@ -15,10 +15,14 @@ function fixFinals(h,a){
   return [h,a];
 }
 function baseScores(H,A,neutral){const hh=neutral?0:H.hfa,ah=neutral?0:A.hfa;return [(H.off-A.def)+hh,(A.off-H.def)-ah];}
+/* A team that finishes the main roll on 2 points: 60% become 3, 30% become 0, 10% stay at 2.
+   Done before the tie check so a changed score can never leave a playoff game tied. Returns [score, result or null]. */
+function twoPointRule(s){if(s!==2)return [s,null];const r=rand(),n=r<.6?3:r<.9?0:2;return [n,n];}
 /* rules:{ties,useOT}  playoff:boolean */
 function rollScores(H,A,rules,playoff,neutral){
   const [hb,ab]=baseScores(H,A,neutral),hr=d100(),ar=d100();
   let hs=clampScore(hb+MAIN_CHART[hr]),as=clampScore(ab+MAIN_CHART[ar]);
+  const two=[null,null];[hs,two[0]]=twoPointRule(hs);[as,two[1]]=twoPointRule(as);
   const otr=[];let ot=false;const must=playoff||!rules.ties;
   if(hs===as&&!(!playoff&&rules.ties&&!rules.useOT)){
     ot=true;let n=0;
@@ -27,7 +31,7 @@ function rollScores(H,A,rules,playoff,neutral){
       if(!must)break; if(n>500){hs+=3;break;}}
   }
   const pre=[hs,as];[hs,as]=fixFinals(hs,as);
-  return {hs,as,ot,det:{hb,ab,hr,ar,otr,pre,neutral:!!neutral}};
+  return {hs,as,ot,det:{hb,ab,hr,ar,otr,pre,two,neutral:!!neutral}};
 }
 
 /* ===== records, tiebreakers ===== */
@@ -93,12 +97,49 @@ function orient(pairs){
   return edges.filter(e=>!e.dummy).map(e=>({h:e.home,a:e.home===e.a?e.b:e.a,riv:e.riv}));
 }
 /* Put games into weeks (no team twice in a week). Min-conflict tabu search; byes held inside byeWin when there is exactly one spare week. */
+/* Teams that need exactly one bye are paired up, and each pair is given one week inside the bye window (never the first four or last four weeks). */
+function assignByes(ids,per,weeks,byeWin){
+  const bye={};if(!byeWin)return bye;
+  const wk=[];for(let w=byeWin[0];w<=byeWin[1];w++)wk.push(w);
+  const need=shuffle(ids.filter(i=>per[i]===weeks-1));
+  if(need.length%2===0){let k=Math.floor(rand()*wk.length);for(let i=0;i<need.length;i+=2){const w=wk[k++%wk.length];bye[need[i]]=w;bye[need[i+1]]=w;}}
+  return bye;
+}
+/* Gives every game a week so no team plays twice in a week and each bye pair is off in its week.
+   It is an edge colouring: when a game has no week free for both teams, it swaps the weeks along a chain of games (a Kempe chain) to make one. */
+function kempeWeeks(games,ids,weeks,bye){
+  const idx={};ids.forEach((id,i)=>idx[id]=i);
+  const slot=ids.map(()=>new Array(weeks+1).fill(null));
+  const groups={};Object.entries(bye).forEach(([t,w])=>(groups[w]||(groups[w]=[])).push(t));
+  Object.entries(groups).forEach(([w,ts])=>{for(let i=0;i+1<ts.length;i+=2){const e={u:idx[ts[i]],v:idx[ts[i+1]],c:+w,fixed:true};slot[e.u][e.c]=e;slot[e.v][e.c]=e;}});
+  const real=games.map(g=>({g,u:idx[g.h],v:idx[g.a],c:0,fixed:false}));
+  const free=x=>{const f=[];for(let c=1;c<=weeks;c++)if(!slot[x][c])f.push(c);return f;};
+  const put=(e,c)=>{e.c=c;slot[e.u][c]=e;slot[e.v][c]=e;};
+  const other=(e,x)=>e.u===x?e.v:e.u;
+  const pick=a=>a[Math.floor(rand()*a.length)];
+  /* the games alternating between weeks a and b that start at team x; null if the chain runs into a fixed bye */
+  const chain=(x,a,b)=>{const path=[];let cur=x,c=a;for(let n=0;n<4*weeks*ids.length;n++){const e=slot[cur][c];if(!e)return path;if(e.fixed)return null;path.push(e);cur=other(e,cur);c=c===a?b:a;}return null;};
+  const flip=(path,a,b)=>{path.forEach(e=>{slot[e.u][e.c]=null;slot[e.v][e.c]=null;});path.forEach(e=>{e.c=e.c===a?b:a;slot[e.u][e.c]=e;slot[e.v][e.c]=e;});};
+  const touches=(path,x)=>path.some(e=>e.u===x||e.v===x);
+  const todo=shuffle(real.slice());
+  for(let guard=0;todo.length&&guard<40000;guard++){
+    const e=todo.pop(),u=e.u,v=e.v,fu=free(u),fv=free(v),both=fu.filter(c=>fv.includes(c));
+    if(both.length){put(e,pick(both));continue;}
+    let done=false;const opts=[];fu.forEach(a=>fv.forEach(b=>opts.push([a,b])));shuffle(opts);
+    for(const [a,b] of opts){
+      const p=chain(v,a,b);if(p&&!touches(p,u)){flip(p,a,b);put(e,a);done=true;break;}
+      const q=chain(u,b,a);if(q&&!touches(q,v)){flip(q,b,a);put(e,b);done=true;break;}
+    }
+    if(!done){const nb=[];for(let c=1;c<=weeks;c++){const f=slot[u][c],h=slot[v][c];if(f&&!f.fixed)nb.push(f);if(h&&!h.fixed)nb.push(h);}
+      if(!nb.length)return false;const x=pick(nb);slot[x.u][x.c]=null;slot[x.v][x.c]=null;x.c=0;todo.unshift(x);todo.push(e);}
+  }
+  if(todo.length)return false;
+  real.forEach(e=>{e.g.wk=e.c;});return true;
+}
 function placeWeeks(games,ids,weeks,byeWin){
   const per={};ids.forEach(i=>per[i]=0);games.forEach(g=>{per[g.h]++;per[g.a]++;});
-  const bye={};
-  if(byeWin){const wk=[];for(let w=byeWin[0];w<=byeWin[1];w++)wk.push(w);
-    const need=shuffle(ids.filter(i=>per[i]===weeks-1));
-    if(need.length%2===0){let k=0;for(let i=0;i<need.length;i+=2){const w=wk[k++%wk.length];bye[need[i]]=w;bye[need[i+1]]=w;}}}
+  if(byeWin){for(let tries=0;tries<30;tries++){const b=assignByes(ids,per,weeks,byeWin);if(!Object.keys(b).length)break;if(kempeWeeks(games,ids,weeks,b))return true;}}
+  const bye=assignByes(ids,per,weeks,byeWin);
   const occ={};ids.forEach(i=>{occ[i]=[];for(let w=0;w<=weeks;w++)occ[i][w]=[];});
   const put=(g,w)=>{g.wk=w;occ[g.h][w].push(g);occ[g.a][w].push(g);};
   const take=g=>{for(const t of [g.h,g.a]){const L=occ[t][g.wk];L.splice(L.indexOf(g),1);}};
@@ -193,7 +234,7 @@ function makeSchedule(setup,teams,year,place){
     const W=weeks+extra;
     win=(W===most+1&&W>=14)?[5,W-4]:null;
     ok=placeWeeks(games,ids,W,win);
-    if(!ok&&win){win=null;ok=placeWeeks(games,ids,W,null);}
+    if(!ok&&win){win=null;ok=placeWeeks(games,ids,W,null);if(ok)notes.push('Bye weeks could not be kept inside weeks 5 to '+(W-4)+' for this league.');}
     if(ok)weeks=W;
   }
   if(!ok)return {error:'Could not fit this schedule into weeks. Lower the division or conference game counts and try again.'};
